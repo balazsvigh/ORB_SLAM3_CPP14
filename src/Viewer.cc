@@ -398,6 +398,7 @@ bool Viewer::CheckFinish()
 void Viewer::SetFinish()
 {
     unique_lock<mutex> lock(mMutexFinish);
+    std::cout << "Viewer thread exiting, cleaning up..." << std::endl;
     mbFinished = true;
 }
 

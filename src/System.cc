@@ -518,32 +518,33 @@ void System::Shutdown()
         unique_lock<mutex> lock(mMutexReset);
         mbShutDown = true;
     }
-
     cout << "Shutdown" << endl;
 
     mpLocalMapper->RequestFinish();
     mpLoopCloser->RequestFinish();
-    /*if(mpViewer)
-    {
-        mpViewer->RequestFinish();
-        while(!mpViewer->isFinished())
-            usleep(5000);
-    }*/
 
     // Wait until all thread have effectively stopped
-    /*while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
+    while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
     {
         if(!mpLocalMapper->isFinished())
-            cout << "mpLocalMapper is not finished" << endl;*/
-        /*if(!mpLoopCloser->isFinished())
+            cout << "mpLocalMapper is not finished" << endl;
+        if(!mpLoopCloser->isFinished())
             cout << "mpLoopCloser is not finished" << endl;
         if(mpLoopCloser->isRunningGBA()){
             cout << "mpLoopCloser is running GBA" << endl;
             cout << "break anyway..." << endl;
             break;
-        }*/
-        /*usleep(5000);
-    }*/
+        }
+        usleep(5000);
+    }
+
+    if(mpViewer)
+    {
+        mpViewer->RequestFinish();
+        while(!mpViewer->isFinished())
+            usleep(5000);
+    }
+    pangolin::DestroyWindow("ORB-SLAM3: Map Viewer");
 
     if(!mStrSaveAtlasToFile.empty())
     {
@@ -552,13 +553,11 @@ void System::Shutdown()
     }
 
     /*if(mpViewer)
-        pangolin::BindToContext("ORB-SLAM2: Map Viewer");*/
+        pangolin::BindToContext("ORB-SLAM3: Map Viewer");*/
 
 #ifdef REGISTER_TIMES
     mpTracker->PrintTimeStats();
 #endif
-
-
 }
 
 bool System::isShutDown() {
@@ -1544,6 +1543,13 @@ string System::CalculateCheckSum(string filename, int type)
 
     return checksum;
 }
+
+
+std::vector<KeyFrame*> System::GetAllKeyFrames() const
+{
+    return mpAtlas->GetAllKeyFrames();
+}
+
 
 } //namespace ORB_SLAM
 
