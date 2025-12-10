@@ -358,24 +358,64 @@ void Map::SetLastMapChange(int currentChangeId)
 
 void Map::PreSave(std::set<GeometricCamera*> &spCams)
 {
-    int nMPWithoutObs = 0;
-    for(MapPoint* pMPi : mspMapPoints)
+
+    size_t totalMPs = mspMapPoints.size();
+    size_t processedMPs = 0;
+    size_t nMPWithoutObs = 0;
+
+    // IDE GYŰJTÜNK MINDENT, AMIT TÖRÖLNI KELL
+    vector<pair<MapPoint*, KeyFrame*>> deletionList;
+    deletionList.reserve(10000);
+
+    // ============================
+    //  FÁZIS 1 — CSAK ELLENŐRZÉS
+    // ============================
+
+    for (MapPoint* pMP : mspMapPoints)
     {
-        if(!pMPi || pMPi->isBad())
+        processedMPs++;
+
+
+        if (!pMP || pMP->isBad())
             continue;
 
-        if(pMPi->GetObservations().size() == 0)
-        {
+        auto mpObs = pMP->GetObservations();
+        if (mpObs.empty())
             nMPWithoutObs++;
-        }
-        map<KeyFrame*, std::tuple<int,int>> mpObs = pMPi->GetObservations();
-        for(map<KeyFrame*, std::tuple<int,int>>::iterator it= mpObs.begin(), end=mpObs.end(); it!=end; ++it)
-        {
-            if(it->first->GetMap() != this || it->first->isBad())
-            {
-                pMPi->EraseObservation(it->first);
-            }
 
+        size_t totalObs = mpObs.size();
+        size_t processedObs = 0;
+
+        for (auto& it : mpObs)
+        {
+            processedObs++;
+
+            KeyFrame* pKF = it.first;
+
+
+            // PROBLÉMÁS OBS SZŰRÉSE
+            if (!pKF || pKF->isBad() || pKF->GetMap() != this)
+            {
+                deletionList.emplace_back(pMP, pKF);
+            }
+        }
+    }
+
+
+    // ============================
+    //  FÁZIS 2 — TÉNYLEGES TÖRLÉS
+    // ============================
+
+    for (auto& del : deletionList)
+    {
+        MapPoint* pMP = del.first;
+        KeyFrame* pKF = del.second;
+
+        if (pMP && !pMP->isBad())
+        {
+            pMP->EraseObservation(pKF);
+            // optional:
+            // usleep(1000);
         }
     }
 

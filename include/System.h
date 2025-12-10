@@ -186,6 +186,8 @@ public:
 
     float GetImageScale();
 
+    std::vector<KeyFrame*> GetAllKeyFrames() const;
+
 #ifdef REGISTER_TIMES
     void InsertRectTime(double& time);
     void InsertResizeTime(double& time);
@@ -258,6 +260,8 @@ private:
     //
     string mStrLoadAtlasFromFile;
     string mStrSaveAtlasToFile;
+
+    bool mStrLocaalizationOnly;
 
     string mStrVocabularyFilePath;
 

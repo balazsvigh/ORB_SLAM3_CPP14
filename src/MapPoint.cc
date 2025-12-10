@@ -589,6 +589,7 @@ void MapPoint::PreSave(set<KeyFrame*>& spKF,set<MapPoint*>& spMP)
         else
         {
             EraseObservation(pKFi);
+            usleep(1000); // 1ms
         }
     }
 

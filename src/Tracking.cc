@@ -1898,6 +1898,18 @@ void Tracking::Track()
 
     if(mState==NOT_INITIALIZED)
     {
+        if(mbOnlyTracking)
+        {
+            // Do NOT initialize a new map — try relocalization instead.
+            if(Relocalization())
+            {
+                mState = OK;
+                return;
+            }
+            mLastFrame = Frame(mCurrentFrame);
+            return;
+        }
+
         if(mSensor==System::STEREO || mSensor==System::RGBD || mSensor==System::IMU_STEREO || mSensor==System::IMU_RGBD)
         {
             StereoInitialization();
@@ -2036,7 +2048,7 @@ void Tracking::Track()
         else
         {
             // Localization Mode: Local Mapping is deactivated (TODO Not available in inertial mode)
-            if(mState==LOST)
+            if(mState==LOST || mState==RECENTLY_LOST)
             {
                 if(mSensor == System::IMU_MONOCULAR || mSensor == System::IMU_STEREO || mSensor == System::IMU_RGBD)
                     Verbose::PrintMess("IMU. State LOST", Verbose::VERBOSITY_NORMAL);
@@ -2270,6 +2282,13 @@ void Tracking::Track()
         // Reset if the camera get lost soon after initialization
         if(mState==LOST)
         {
+            if(mbOnlyTracking)
+            {
+                // In localization-only mode, DO NOT reset map or create a new map.
+                // Just keep trying to relocalize on the next frame.
+                return;
+            }
+            
             if(pCurrentMap->KeyFramesInMap()<=10)
             {
                 mpSystem->ResetActiveMap();
@@ -3536,8 +3555,11 @@ void Tracking::UpdateLocalKeyFrames()
             break;
 
         KeyFrame* pKF = *itKF;
-
-        const vector<KeyFrame*> vNeighs = pKF->GetBestCovisibilityKeyFrames(10);
+        vector<KeyFrame*> vNeighs;
+        if(mbOnlyTracking)
+            vNeighs = pKF->GetBestCovisibilityKeyFrames(30);
+        else
+            vNeighs = pKF->GetBestCovisibilityKeyFrames(10);
 
 
         for(vector<KeyFrame*>::const_iterator itNeighKF=vNeighs.begin(), itEndNeighKF=vNeighs.end(); itNeighKF!=itEndNeighKF; itNeighKF++)
@@ -3756,6 +3778,11 @@ bool Tracking::Relocalization()
                 // If the pose is supported by enough inliers stop ransacs and continue
                 if(nGood>=50)
                 {
+                    if(mState == NOT_INITIALIZED)
+                    {
+                        mCurrentFrame.mpReferenceKF = vpCandidateKFs[i];
+                        mpReferenceKF = vpCandidateKFs[i];
+                    }
                     bMatch = true;
                     break;
                 }

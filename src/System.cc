@@ -80,6 +80,7 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
 
         mStrLoadAtlasFromFile = settings_->atlasLoadFile();
         mStrSaveAtlasToFile = settings_->atlasSaveFile();
+        mStrLocaalizationOnly = settings_->localizationOnly();
 
         cout << (*settings_) << endl;
     }
@@ -168,7 +169,10 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
 
         loadedAtlas = true;
 
-        mpAtlas->CreateNewMap();
+        if(!mStrLocaalizationOnly)
+            mpAtlas->CreateNewMap();
+        //vector<Map*> map_vector = mpAtlas->GetAllMaps();
+        //mpAtlas->ChangeMap(map_vector.at(0));
 
         //clock_t timeElapsed = clock() - start;
         //unsigned msElapsed = timeElapsed / (CLOCKS_PER_SEC / 1000);
@@ -238,6 +242,13 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
 
     // Fix verbosity
     Verbose::SetTh(Verbose::VERBOSITY_QUIET);
+
+    if (mStrLocaalizationOnly)
+    {
+        vector<Map*> map_vector = mpAtlas->GetAllMaps();
+        mpAtlas->ChangeMap(map_vector.at(0));
+        ActivateLocalizationMode();
+    }
 
 }
 
@@ -518,47 +529,46 @@ void System::Shutdown()
         unique_lock<mutex> lock(mMutexReset);
         mbShutDown = true;
     }
-
+    
     cout << "Shutdown" << endl;
 
     mpLocalMapper->RequestFinish();
     mpLoopCloser->RequestFinish();
-    /*if(mpViewer)
+
+    // Wait until all thread have effectively stopped
+    while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
+    {
+        if(!mpLocalMapper->isFinished())
+        if(!mpLoopCloser->isFinished())
+        if(mpLoopCloser->isRunningGBA()){
+            break;
+        }
+        usleep(5000);
+    }
+
+    if(mpViewer)
     {
         mpViewer->RequestFinish();
         while(!mpViewer->isFinished())
+        {
             usleep(5000);
-    }*/
-
-    // Wait until all thread have effectively stopped
-    /*while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
-    {
-        if(!mpLocalMapper->isFinished())
-            cout << "mpLocalMapper is not finished" << endl;*/
-        /*if(!mpLoopCloser->isFinished())
-            cout << "mpLoopCloser is not finished" << endl;
-        if(mpLoopCloser->isRunningGBA()){
-            cout << "mpLoopCloser is running GBA" << endl;
-            cout << "break anyway..." << endl;
-            break;
-        }*/
-        /*usleep(5000);
-    }*/
+        }
+        pangolin::DestroyWindow("ORB-SLAM3: Map Viewer");
+    }
 
     if(!mStrSaveAtlasToFile.empty())
     {
+        cout << "System::Shutdown: saving atlas to file: " << mStrSaveAtlasToFile << endl;
         Verbose::PrintMess("Atlas saving to file " + mStrSaveAtlasToFile, Verbose::VERBOSITY_NORMAL);
         SaveAtlas(FileType::BINARY_FILE);
     }
 
     /*if(mpViewer)
-        pangolin::BindToContext("ORB-SLAM2: Map Viewer");*/
+        pangolin::BindToContext("ORB-SLAM3: Map Viewer");*/
 
 #ifdef REGISTER_TIMES
     mpTracker->PrintTimeStats();
 #endif
-
-
 }
 
 bool System::isShutDown() {
@@ -1544,6 +1554,13 @@ string System::CalculateCheckSum(string filename, int type)
 
     return checksum;
 }
+
+
+std::vector<KeyFrame*> System::GetAllKeyFrames() const
+{
+    return mpAtlas->GetAllKeyFrames();
+}
+
 
 } //namespace ORB_SLAM
 

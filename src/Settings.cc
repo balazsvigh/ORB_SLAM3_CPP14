@@ -474,6 +474,7 @@ namespace ORB_SLAM3 {
 
         sLoadFrom_ = readParameter<string>(fSettings,"System.LoadAtlasFromFile",found,false);
         sSaveto_ = readParameter<string>(fSettings,"System.SaveAtlasToFile",found,false);
+        sLocalizationOnly_ = (bool) readParameter<int>(fSettings,"System.LocalizationOnly",found,false);
     }
 
     void Settings::readOtherParameters(cv::FileStorage& fSettings) {

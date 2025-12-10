@@ -114,6 +114,7 @@ namespace ORB_SLAM3 {
 
         std::string atlasLoadFile() {return sLoadFrom_;}
         std::string atlasSaveFile() {return sSaveto_;}
+        bool localizationOnly() {return sLocalizationOnly_;}
 
         float thFarPoints() {return thFarPoints_;}
 
@@ -222,6 +223,8 @@ namespace ORB_SLAM3 {
          * Save & load maps
          */
         std::string sLoadFrom_, sSaveto_;
+
+        bool sLocalizationOnly_;
 
         /*
          * Other stuff
